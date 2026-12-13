@@ -10,6 +10,7 @@ import { photo as photoUrl, bindPhoto } from './photos';
  * Companion entities are derived from the vacuum's object id.
  */
 export interface VacuumConfig {
+  vacuums?: { entity: string; name?: string }[];
   type?: string;
   entity: string;
   name?: string;
@@ -66,6 +67,7 @@ export class FlatwhiteVacuumCard extends HTMLElement {
   setConfig(config: VacuumConfig) {
     if (!config.entity?.startsWith('vacuum.')) throw new Error('Select a vacuum entity.');
     this.config = { ...config };
+    this.renderTabs();
     this.build();
     this.update();
   }
@@ -76,6 +78,40 @@ export class FlatwhiteVacuumCard extends HTMLElement {
   getGridOptions() { return { columns: 12, rows: 5, min_columns: 6, min_rows: 4 }; }
   static getStubConfig(hass: Hass) {
     return { entity: Object.keys(hass.states).find((id) => id.startsWith('vacuum.')) || 'vacuum.robot' };
+  }
+
+  private renderTabs() {
+    const tabs = this.nodes.tabs;
+    if (!tabs) return;
+    const list = this.config.vacuums ?? [];
+    tabs.style.display = list.length < 2 ? 'none' : 'flex';
+    tabs.style.gap = '6px';
+    tabs.style.flexWrap = 'wrap';
+    tabs.style.marginTop = '8px';
+    tabs.setAttribute('role', 'tablist');
+    tabs.replaceChildren(...list.map((v) => {
+      const on = v.entity === this.config.entity;
+      const b = el('button', 'tab', v.name || v.entity.split('.')[1]);
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(on));
+      b.style.cssText = `border:0;border-radius:999px;padding:6px 14px;font:inherit;font-weight:600;cursor:pointer;color:${on ? '#fff' : 'inherit'};background:${on ? '#b9814a' : 'rgba(128,128,128,.22)'}`;
+      b.addEventListener('click', () => this.pickVacuum(v.entity));
+      return b;
+    }));
+  }
+
+  private pickVacuum(entity: string) {
+    if (entity === this.config.entity) return;
+    this.config = { ...this.config, entity };
+    this.selected.clear();
+    this.mapSrc = '';
+    for (const pin of this.roomChips.values()) pin.remove();
+    this.roomChips.clear();
+    this.mapRooms = [];
+    this.calib = undefined;
+    this.renderTabs();
+    this.update();
   }
 
   private get object() { return this.config.entity.split('.')[1] ?? ''; }
@@ -103,7 +139,9 @@ export class FlatwhiteVacuumCard extends HTMLElement {
     this.nodes.name = el('h2');
     this.nodes.status = el('p', 'status');
     this.nodes.issue = el('span', 'issue'); this.nodes.issue.setAttribute('role', 'status'); this.nodes.issue.hidden = true;
-    titles.append(this.nodes.name, this.nodes.status, this.nodes.issue);
+    this.nodes.tabs = el('div', 'tabs');
+    this.nodes.tabs.hidden = true;
+    titles.append(this.nodes.name, this.nodes.status, this.nodes.issue, this.nodes.tabs);
     this.nodes.battery = el('span', 'chip');
     const product = el('img', 'product');
     product.alt = '';
@@ -182,6 +220,7 @@ export class FlatwhiteVacuumCard extends HTMLElement {
 
     card.append(head, map, roomsHead, modes, settings, actions, this.nodes.error);
     this.root.replaceChildren(style, card);
+    this.renderTabs();
     this.applyAppearance();
   }
 
