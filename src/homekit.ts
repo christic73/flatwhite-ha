@@ -73,7 +73,7 @@ export class HomeKitView {
     const hass=this.hass;
     if(!hass||!connected(hass))return;
     try{
-      if(kind==='climate'){moreInfo(this.element,item.entity);return;}
+      if(kind==='climate'||kind==='cover'){moreInfo(this.element,item.entity);return;}
       if(kind==='light'){await hass.callService('homeassistant','toggle',{entity_id:item.entity});return;}
       const s=hass.states[item.entity]?.state;
       const service=s==='opening'||s==='closing'?'stop_cover':s==='closed'?'open_cover':'close_cover';
