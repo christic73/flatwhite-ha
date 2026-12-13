@@ -567,3 +567,160 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .hk-tile.climate { grid-row: span 2; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 12px; }
 .hk-temp { font-size: 30px; font-weight: 600; letter-spacing: -.02em; }
 .hk-tile.climate.heating .hk-temp { color: #ff9f0a; }
+.hk-room .climate-section { margin: 0 0 10px; }
+.hk-room .climate-section .section-heading { display: none; }
+
+/* HomeKit overview: square thermostat on the left, blinds and lights to its right. */
+.hk-room { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 14px; align-items: start; }
+.hk-room > h3 { grid-column: 1 / -1; }
+.hk-room .climate-section { margin: 0; grid-column: 1; }
+.hk-room .climate-grid { grid-template-columns: 245px; grid-auto-rows: 245px; gap: 10px; }
+.hk-room .climate-tile { zoom: .72; width: 340px; height: 340px; min-width: 0; min-height: 0; box-sizing: border-box; overflow: hidden; }
+.hk-room > .hk-grid { grid-column: 2; align-content: start; }
+.hk-room:not(:has(> .climate-section)) > .hk-grid { grid-column: 1 / -1; }
+@media (max-width: 700px) {
+  .hk-room { grid-template-columns: minmax(0, 1fr); }
+  .hk-room .climate-section, .hk-room > .hk-grid { grid-column: 1; }
+  .hk-room > .hk-grid { margin-top: 10px; }
+}
+
+/* Round thermostat dial in the HomeKit overview. */
+.hk-room > .hk-dial { grid-column: 1; }
+.hk-dial { position: relative; width: 245px; height: 245px; box-sizing: border-box; border-radius: 28px; overflow: hidden; background: color-mix(in srgb, currentColor 11%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); margin-bottom: 10px; --hk-accent: #8e8e93; }
+.hk-dial.heating { --hk-accent: #ff9f0a; }
+.hk-dial.cooling { --hk-accent: #0a84ff; }
+.hk-dial.gone { opacity: .45; }
+.hk-dial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hk-dial .trk { fill: none; stroke: color-mix(in srgb, currentColor 16%, transparent); stroke-width: 6; stroke-linecap: round; }
+.hk-dial .val { fill: none; stroke: var(--hk-accent); stroke-width: 6; stroke-linecap: round; }
+.hk-dial .knob { fill: #fff; stroke: var(--hk-accent); stroke-width: 2.4; }
+.hk-dial .cur { fill: currentColor; opacity: .6; }
+.hk-dial-open { position: absolute; inset: 62px 44px 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.hk-dial-mode { font-size: 12px; font-weight: 650; opacity: .7; }
+.hk-dial-target { font-size: 38px; font-weight: 600; letter-spacing: -.03em; line-height: 1; white-space: nowrap; }
+.hk-dial-now { font-size: 12px; opacity: .65; white-space: nowrap; }
+.hk-dial-step { position: absolute; bottom: 12px; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: transparent; color: inherit; font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.hk-dial-step.minus { left: calc(50% - 48px); }
+.hk-dial-step.plus { left: calc(50% + 8px); }
+.hk-dial-step:disabled { opacity: .35; }
+.hk-dial-power { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; cursor: pointer; --mdc-icon-size: 18px; }
+.hk-dial-power:disabled { opacity: .35; }
+@media (max-width: 700px) { .hk-room > .hk-dial { grid-column: 1; justify-self: center; } }
+
+/* Mode switch (heat, cool, auto) at the top left of the dial. */
+.hk-dial-modes { position: absolute; top: 10px; left: 10px; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--well); box-shadow: inset 0 0 0 1px var(--rim-low); }
+.hk-dial-modes[hidden], .hk-dial-mbtn[hidden] { display: none; }
+.hk-dial-mbtn { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--fg); cursor: pointer; --mdc-icon-size: 17px; }
+.hk-dial-mbtn.selected { background: var(--active); color: var(--active-fg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55); }
+.hk-dial-mbtn:disabled { opacity: .35; }
+
+/* HomeKit overview: square thermostat on the left, blinds and lights to its right. */
+.hk-room { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 14px; align-items: start; }
+.hk-room > h3 { grid-column: 1 / -1; }
+.hk-room .climate-section { margin: 0; grid-column: 1; }
+.hk-room .climate-grid { grid-template-columns: 245px; grid-auto-rows: 245px; gap: 10px; }
+.hk-room .climate-tile { zoom: .72; width: 340px; height: 340px; min-width: 0; min-height: 0; box-sizing: border-box; overflow: hidden; }
+.hk-room > .hk-grid { grid-column: 2; align-content: start; }
+.hk-room:not(:has(> .climate-section)) > .hk-grid { grid-column: 1 / -1; }
+@media (max-width: 700px) {
+  .hk-room { grid-template-columns: minmax(0, 1fr); }
+  .hk-room .climate-section, .hk-room > .hk-grid { grid-column: 1; }
+  .hk-room > .hk-grid { margin-top: 10px; }
+}
+
+/* Ring on the thermostat tile; the mode switch moves down above plus and minus. */
+.hk-room .climate-tile { position: relative; }
+.hk-room .climate-tile .climate-modes { transform: translateY(98px); }
+.hk-gauge { position: absolute; left: 50%; top: 126px; width: 100px; height: 100px; transform: translateX(-50%); pointer-events: none; --hk-accent: var(--muted); }
+.hk-gauge.heating { --hk-accent: var(--active); }
+.hk-gauge.cooling { --hk-accent: var(--water); }
+.hk-gauge.off { opacity: .45; }
+.hk-gauge svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hk-gauge .trk { fill: none; stroke: var(--track); stroke-width: 7; stroke-linecap: round; }
+.hk-gauge .val { fill: none; stroke: var(--hk-accent); stroke-width: 7; stroke-linecap: round; }
+.hk-gauge .knob { fill: var(--slider); stroke: var(--hk-accent); stroke-width: 2.4; }
+.hk-gauge .cur { fill: var(--fg); opacity: .6; }
+.hk-gauge-text { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 6px; font-size: 20px; font-weight: 650; color: var(--fg); }
+
+/* Round thermostat on the light tile material, next to blinds and lights. */
+.hk-room { grid-template-columns: auto minmax(0, 1fr); }
+.hk-room:has(> .hk-dial) > .hk-dial { grid-column: 1; justify-self: start; }
+.hk-room:has(> .hk-dial) > .hk-grid { grid-column: 2; margin-top: 0; }
+@media (max-width: 700px) {
+  .hk-room { grid-template-columns: auto minmax(0, 1fr); }
+  .hk-room:has(> .hk-dial) > .hk-grid { grid-column: 2; margin-top: 0; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+}
+.hk-dial { position: relative; display: block; width: 245px; height: 245px; box-sizing: border-box; padding: 0; overflow: hidden; margin-bottom: 10px; color: var(--fg); --hk-accent: var(--muted); }
+.hk-dial.heating { --hk-accent: var(--active); }
+.hk-dial.cooling { --hk-accent: var(--water); }
+.hk-dial.gone { opacity: .45; }
+.hk-dial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hk-dial .trk { fill: none; stroke: var(--track); stroke-width: 6; stroke-linecap: round; }
+.hk-dial .val { fill: none; stroke: var(--hk-accent); stroke-width: 6; stroke-linecap: round; }
+.hk-dial .knob { fill: var(--slider); stroke: var(--hk-accent); stroke-width: 2.4; }
+.hk-dial .cur { fill: var(--fg); opacity: .6; }
+.hk-dial-open { position: absolute; inset: 62px 44px 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.hk-dial-mode { font-size: 12px; font-weight: 650; opacity: .7; }
+.hk-dial-target { font-size: 38px; font-weight: 600; letter-spacing: -.03em; line-height: 1; white-space: nowrap; }
+.hk-dial-now { font-size: 12px; opacity: .65; white-space: nowrap; }
+.hk-dial-step { position: absolute; bottom: 12px; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 0; background: var(--well); color: var(--fg); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; box-shadow: inset 0 1px 0 var(--rim-soft), inset 0 0 0 1px var(--rim-low); }
+.hk-dial-step.minus { left: calc(50% - 48px); }
+.hk-dial-step.plus { left: calc(50% + 8px); }
+.hk-dial-step:disabled { opacity: .35; }
+.hk-dial-power { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: var(--well); color: var(--fg); cursor: pointer; --mdc-icon-size: 18px; box-shadow: inset 0 1px 0 var(--rim-soft), inset 0 0 0 1px var(--rim-low); }
+.hk-dial-power:disabled { opacity: .35; }
+.hk-dial-modes { position: absolute; top: 10px; left: 10px; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--well); box-shadow: inset 0 0 0 1px var(--rim-low); }
+.hk-dial-modes[hidden], .hk-dial-mbtn[hidden] { display: none; }
+.hk-dial-mbtn { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--fg); cursor: pointer; --mdc-icon-size: 17px; }
+.hk-dial-mbtn.selected { background: var(--active); color: var(--active-fg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55); }
+.hk-dial-mbtn:disabled { opacity: .35; }
+
+/* Thermostat tile in the colour of the room bar. */
+.hk-room .hk-dial.light-tile, .hk-room .hk-dial.light-tile.on {
+  background: var(--raised) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(26px) saturate(190%) brightness(1.04);
+  backdrop-filter: blur(26px) saturate(190%) brightness(1.04);
+  box-shadow: inset 0 0 0 1px var(--rim-low), 0 12px 26px -16px var(--drop);
+}
+
+/* Thermostat tile: exactly the room bar's material. */
+.hk-room .hk-dial.light-tile, .hk-room .hk-dial.light-tile.on {
+  background: var(--glass-strong) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(40px) saturate(160%);
+  backdrop-filter: blur(40px) saturate(160%);
+}
+
+/* Round thermostat dial in the HomeKit overview. */
+.hk-room > .hk-dial { grid-column: 1; }
+.hk-dial { position: relative; width: 245px; height: 245px; box-sizing: border-box; border-radius: 28px; overflow: hidden; background: color-mix(in srgb, currentColor 11%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); margin-bottom: 10px; --hk-accent: #8e8e93; }
+.hk-dial.heating { --hk-accent: #ff9f0a; }
+.hk-dial.cooling { --hk-accent: #0a84ff; }
+.hk-dial.gone { opacity: .45; }
+.hk-dial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hk-dial .trk { fill: none; stroke: color-mix(in srgb, currentColor 16%, transparent); stroke-width: 6; stroke-linecap: round; }
+.hk-dial .val { fill: none; stroke: var(--hk-accent); stroke-width: 6; stroke-linecap: round; }
+.hk-dial .knob { fill: #fff; stroke: var(--hk-accent); stroke-width: 2.4; }
+.hk-dial .cur { fill: currentColor; opacity: .6; }
+.hk-dial-open { position: absolute; inset: 62px 44px 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.hk-dial-mode { font-size: 12px; font-weight: 650; opacity: .7; }
+.hk-dial-target { font-size: 38px; font-weight: 600; letter-spacing: -.03em; line-height: 1; white-space: nowrap; }
+.hk-dial-now { font-size: 12px; opacity: .65; white-space: nowrap; }
+.hk-dial-step { position: absolute; bottom: 12px; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: transparent; color: inherit; font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.hk-dial-step.minus { left: calc(50% - 48px); }
+.hk-dial-step.plus { left: calc(50% + 8px); }
+.hk-dial-step:disabled { opacity: .35; }
+.hk-dial-power { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; cursor: pointer; --mdc-icon-size: 18px; }
+.hk-dial-power:disabled { opacity: .35; }
+@media (max-width: 700px) { .hk-room > .hk-dial { grid-column: 1; justify-self: center; } }
+
+/* Smaller arc, centred lower so it clears the mode switch and the power button. */
+.hk-dial-open { inset: 76px 50px 66px; }
+
+/* Soft glow behind the target temperature while heating (orange) or cooling (blue). */
+.hk-dial-open::before { content: ""; position: absolute; inset: -52px -42px; z-index: -1; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .6s ease; }
+.hk-dial.heating .hk-dial-open::before { opacity: 1; background: radial-gradient(closest-side, rgba(255, 138, 48, .42), rgba(255, 138, 48, .16) 55%, rgba(255, 138, 48, 0) 100%); animation: hk-glow 4.5s ease-in-out infinite; }
+.hk-dial.cooling .hk-dial-open::before { opacity: 1; background: radial-gradient(closest-side, rgba(10, 132, 255, .34), rgba(10, 132, 255, .12) 55%, rgba(10, 132, 255, 0) 100%); animation: hk-glow 4.5s ease-in-out infinite; }
+@keyframes hk-glow { 0%, 100% { transform: scale(.94); } 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .hk-dial.heating .hk-dial-open::before, .hk-dial.cooling .hk-dial-open::before { animation: none; } }
