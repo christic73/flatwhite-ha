@@ -6,6 +6,8 @@ import { photo as photoUrl, bindPhoto } from './photos';
 /**
  * Dishwasher card for Home Connect (Bosch / Siemens / Neff) dishwashers:
  * live progress ring, finish time, door, programs, options, start and stop.
+ * Works with the classic entity names (sensor.<prefix>_operation_state) and with the
+ * BSH-style names (sensor.<prefix>_bsh_common_status_operationstate).
  */
 export interface DishwasherConfig {
   type?: string;
@@ -14,25 +16,48 @@ export interface DishwasherConfig {
   name?: string;
 }
 
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+const last = (s: string) => s.split('.').pop() ?? s;
+const stateKey = (s?: string) => norm(last(s ?? ''));
+
 const PROGRAMS: Record<string, string> = {
-  intensiv_70: 'Intensive 70°', auto_2: 'Auto', eco_50: 'Eco 50°', pre_rinse: 'Pre-rinse',
-  quick_65: 'Quick 65°', quick_45: 'Quick 45°', machine_care: 'Machine care', glas_40: 'Glass 40°', night_wash: 'Silence',
+  intensiv70: 'Intensive 70°', auto1: 'Auto 35-45°', auto2: 'Auto', auto3: 'Auto 65-75°', eco50: 'Eco 50°', prerinse: 'Pre-rinse',
+  quick65: 'Quick 65°', quick45: 'Quick 45°', kurz60: 'Short 60°', machinecare: 'Machine care', glas40: 'Glass 40°', nightwash: 'Silence',
 };
 const OPTIONS: [string, string, string][] = [
   ['extra_dry', 'Extra dry', 'mdi:weather-sunny'],
   ['vario_speed', 'Speed+', 'mdi:fast-forward'],
   ['intensive_zone', 'Intensive zone', 'mdi:arrow-collapse-down'],
   ['hygiene', 'Hygiene+', 'mdi:shield-check-outline'],
+  ['silence_on_demand', 'Silence', 'mdi:volume-off'],
 ];
 const STATE: Record<string, string> = {
   inactive: 'Off', ready: 'Ready', delayedstart: 'Delayed start', run: 'Washing', pause: 'Paused',
   actionrequired: 'Needs attention', finished: 'Finished', error: 'Error', aborting: 'Stopping',
 };
+/** Alternative entity suffixes, keyed by `domain.suffix`; the classic name is always tried first. */
+const ALIASES: Record<string, string[]> = {
+  'sensor.operation_state': ['bsh_common_status_operationstate'],
+  'sensor.program_progress': ['bsh_common_option_programprogress'],
+  'sensor.remaining_time': ['bsh_common_option_remainingprogramtime'],
+  'binary_sensor.door': ['bsh_common_status_doorstate'],
+  'binary_sensor.remote_start': ['bsh_common_status_remotecontrolstartallowed'],
+  'select.selected_program': ['programs'],
+  'button.stop_program': ['stop'],
+  'button.start': ['start_pause'],
+  'switch.extra_dry': ['dishcare_dishwasher_option_extradry'],
+  'switch.vario_speed': ['dishcare_dishwasher_option_variospeedplus'],
+  'switch.intensive_zone': ['dishcare_dishwasher_option_intensivzone'],
+  'switch.hygiene': ['dishcare_dishwasher_option_hygieneplus'],
+  'switch.silence_on_demand': ['dishcare_dishwasher_option_silenceondemand'],
+};
 const CONFIRM_MS = 4000;
 
 export function programName(option: string) {
-  const key = option.replace(/^.*_program_/, '');
-  return PROGRAMS[key] ?? key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  const raw = last(option.replace(/^.*_program_/, ''));
+  const hit = PROGRAMS[norm(raw)];
+  if (hit) return hit;
+  return raw.replace(/_/g, ' ').replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
 }
 
 export class FlatwhiteDishwasherCard extends HTMLElement {
@@ -61,8 +86,34 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
   getCardSize() { return 5; }
   getGridOptions() { return { columns: 12, rows: 4, min_columns: 6, min_rows: 3 }; }
 
-  private eid(domain: string, suffix: string) { return `${domain}.${this.config.prefix}_${suffix}`; }
+  private eid(domain: string, suffix: string) {
+    const candidates = [suffix, ...(ALIASES[`${domain}.${suffix}`] ?? [])].map((s) => `${domain}.${this.config.prefix}_${s}`);
+    return candidates.find((id) => this.data?.states[id]) ?? candidates[0];
+  }
   private e(domain: string, suffix: string): Entity | undefined { return this.data?.states[this.eid(domain, suffix)]; }
+
+  private doorState(): string | undefined {
+    const s = this.e('sensor', 'door')?.state;
+    if (s) return s;
+    const b = this.e('binary_sensor', 'door')?.state;
+    return b === 'on' ? 'open' : b === 'off' ? 'closed' : undefined;
+  }
+
+  private finishTime(): Date {
+    const direct = this.e('sensor', 'program_finish_time')?.state;
+    if (direct) {
+      const d = new Date(direct);
+      if (!Number.isNaN(d.getTime())) return d;
+    }
+    const rem = this.e('sensor', 'remaining_time');
+    const raw = rem?.state ?? '';
+    if (/^\d+(\.\d+)?$/.test(raw)) {
+      const unit = String(rem?.attributes.unit_of_measurement ?? 's');
+      const factor = unit === 'min' ? 60000 : unit === 'h' ? 3600000 : 1000;
+      return new Date(Date.now() + Number(raw) * factor);
+    }
+    return new Date(raw);
+  }
 
   private applyAppearance() {
     const card = this.nodes.card;
@@ -162,7 +213,10 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
 
   private start() {
     const program = this.selected();
-    if (!program || program === 'unknown') { this.setError('Pick a program first.'); return; }
+    if (!program || program === 'unknown' || program === 'unavailable') { this.setError('Pick a program first.'); return; }
+    if (this.data?.states[this.eid('button', 'start')]) {
+      return this.call('button', 'press', { entity_id: this.eid('button', 'start') });
+    }
     return this.call('select', 'select_option', { entity_id: this.eid('select', 'active_program'), option: program });
   }
 
@@ -188,19 +242,20 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
     if (!this.nodes.card || !this.data) return;
     const n = this.nodes;
     const live = connected(this.data);
-    const op = this.e('sensor', 'operation_state')?.state ?? 'unavailable';
+    const op = stateKey(this.e('sensor', 'operation_state')?.state) || 'unavailable';
     const running = op === 'run' || op === 'pause' || op === 'delayedstart' || op === 'aborting';
     const progressRaw = Number(this.e('sensor', 'program_progress')?.state);
     const progress = Number.isFinite(progressRaw) ? Math.max(0, Math.min(100, progressRaw)) : running ? 0 : op === 'finished' ? 100 : NaN;
-    const finish = new Date(this.e('sensor', 'program_finish_time')?.state ?? '');
-    const door = this.e('sensor', 'door')?.state;
+    const finish = this.finishTime();
+    const door = this.doorState();
     const remote = this.e('binary_sensor', 'remote_start')?.state === 'on';
-    const active = this.e('select', 'active_program')?.state;
+    const activeState = this.e('select', 'active_program')?.state ?? this.e('sensor', 'active_program')?.state;
+    const active = activeState && activeState !== 'unknown' && activeState !== 'unavailable' && activeState !== 'none' ? activeState : undefined;
 
     setText(n.name, this.config.name || 'Dishwasher');
     n.card.dataset.state = op;
     setText(n.status, [STATE[op] ?? (op === 'unavailable' ? 'Unavailable' : op),
-      running && active && active !== 'unknown' ? programName(active) : ''].filter(Boolean).join(' · '));
+      running && active ? programName(active) : ''].filter(Boolean).join(' · '));
 
     let detail = '';
     if (running && !Number.isNaN(finish.getTime())) {
@@ -219,8 +274,8 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
     ] as const) {
       // Only an active warning is shown. Home Connect marks every entity unavailable whenever the
       // dishwasher drops off Wi-Fi, which many do when switched off, so "unavailable" isn't news.
-      const active = suffixes.some(suffix => ['present', 'confirmed'].includes(this.e('sensor', suffix)?.state ?? ''));
-      const message = active ? `${label} needs refilling` : '';
+      const warn = suffixes.some(suffix => ['present', 'confirmed'].includes(this.e('sensor', suffix)?.state ?? ''));
+      const message = warn ? `${label} needs refilling` : '';
       setText(node, message);
       node.hidden = !message;
     }
@@ -251,9 +306,9 @@ export class FlatwhiteDishwasherCard extends HTMLElement {
         return b;
       }));
     }
-    const current = running && active && active !== 'unknown' ? active : sel?.state;
+    const current = running && active ? active : sel?.state;
     for (const b of n.programs.querySelectorAll<HTMLButtonElement>('.program')) {
-      const on = b.dataset.option === current;
+      const on = !!current && (b.dataset.option === current || norm(last(b.dataset.option ?? '')) === norm(last(current)));
       b.classList.toggle('selected', on);
       b.setAttribute('aria-checked', String(on));
       b.disabled = running || this.busy || !live;
