@@ -13,11 +13,12 @@ import type {Climate} from './climate';
 export interface Room {id:string;name:string;icon:string;}
 export interface Light {entity:string;name:string;room:string;icon?:string;door?:string;}
 export interface Media {entity:string;name:string;room:string;}
+export interface Cover {entity:string;name:string;room:string;icon?:string;}
 type Card='tv'|'coffee'|'dishwasher'|'vacuum'|'tesla'|'printer'|'network'|'energy'|'camera';
 /** Select exactly one Home Assistant car device; an unmatched selection never falls back to another car. */
 export interface CarSelection {device:string;charger?:string;chargers?:Record<string,string>;}
 export interface Discovered {
-  weather?:string;coffee?:{entity:string};rooms?:Room[];lights?:Light[];media?:Media[];tv?:string;
+  weather?:string;coffee?:{entity:string};rooms?:Room[];lights?:Light[];covers?:Cover[];media?:Media[];tv?:string;
   tesla?:TeslaConfig;vacuum?:string;printer?:{prefix:string;name?:string};dishwasher?:string;
   network?:{ping?:string;speedtest?:string;dns?:string;devices?:{prefix:string;name?:string;icon?:string}[]};
   energy?:EnergySettings;
@@ -91,6 +92,12 @@ function run(hass:Hass,exclude:Set<string>,car?:CarSelection):Discovered{
   for(const id of ids){if(!id.startsWith('light.')||!visible(id)||onCamera(id))continue;const e=hass.states[id];if(Array.isArray(e.attributes.entity_id)||e.attributes.is_hue_group)continue;const room=areaOf(id);if(!room)continue;const name=shortName(id,room);lights.push({entity:id,name,room,icon:reg[id]?.icon||e.attributes.icon||pick(LIGHT_ICONS,name,'mdi:lightbulb-outline')});}
   if(lights.length)out.lights=lights;
 
+  // Blinds: every visible cover in an area (garage doors and gates are left out). Short names from the entity id.
+  const coverName=(id:string,area?:string)=>{const o=id.split('.')[1];if(!/rollo|lamelle/.test(o))return shortName(id,area);const kind=/lamelle/.test(o)?'Lamelle':'Rollo';const dir=o.match(/_(nord|sued|west|ost)_/)?.[1];const label:Record<string,string>={nord:'Nord',sued:'Süd',west:'West',ost:'Ost'};return dir?`${kind} ${label[dir]}`:kind;};
+  const covers:Cover[]=[];
+  for(const id of ids){if(!id.startsWith('cover.')||!visible(id))continue;const e=hass.states[id];if(['garage','gate','door'].includes(String(e.attributes.device_class)))continue;const room=areaOf(id);if(!room)continue;covers.push({entity:id,name:coverName(id,room),room,icon:reg[id]?.icon||e.attributes.icon||'mdi:blinds'});}
+  if(covers.length)out.covers=covers;
+
   // Speakers and TVs in an area.
   const media:Media[]=[];
   for(const id of ids){if(!id.startsWith('media_player.')||!visible(id)||onCamera(id))continue;const room=areaOf(id);if(!room)continue;media.push({entity:id,name:shortName(id,room),room});}
@@ -148,7 +155,7 @@ function run(hass:Hass,exclude:Set<string>,car?:CarSelection):Discovered{
   if(Object.keys(placement).length)out.placement=placement;
 
   // Rooms: the areas that have something to show, in Home Assistant's own order (floor by floor when floors are set up).
-  const used=new Set<string>([...lights.map(l=>l.room),...climate.map(c=>c.room),...media.map(m=>m.room),...cameras.map(c=>areaOf(c.entity)).filter((id):id is string=>!!id),...Object.values(placement) as string[]]);
+  const used=new Set<string>([...lights.map(l=>l.room),...covers.map(c=>c.room),...climate.map(c=>c.room),...media.map(m=>m.room),...cameras.map(c=>areaOf(c.entity)).filter((id):id is string=>!!id),...Object.values(placement) as string[]]);
   const level=(a:any)=>{const f=a.floor_id&&floors[a.floor_id];return f?Number(f.level??0):0;};
   const rooms=Object.values(areas).filter((a:any)=>used.has(a.area_id)).sort((a:any,b:any)=>level(a)-level(b)).map((a:any)=>({id:a.area_id as string,name:String(a.name),icon:a.icon||pick(ROOM_ICONS,String(a.name),'mdi:texture-box')}));
   if(rooms.length)out.rooms=rooms;
