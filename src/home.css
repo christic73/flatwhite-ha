@@ -550,3 +550,20 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 
 .card-room input[type=checkbox] { width:20px; height:20px; margin:6px; accent-color:var(--primary); }
 .card-grouping { min-height:44px; }
+
+/* HomeKit-style overview: one block per room. */
+.bento > .homekit { order: 12; grid-column: 1 / -1; display: flex; flex-direction: column; gap: 22px; }
+.bento:not(.room-page):has(> .homekit) > :is(.lights-section, .climate-section) { display: none; }
+.hk-room h3 { margin: 0 4px 10px; font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+.hk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: 60px; gap: 10px; }
+.hk-tile { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 12px; border: 0; border-radius: 18px; text-align: left; font: inherit; color: inherit; cursor: pointer; background: color-mix(in srgb, currentColor 13%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.hk-tile.on { background: rgba(255, 255, 255, .92); color: #1c1c1e; }
+.hk-tile.gone { opacity: .45; }
+.hk-ico { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: rgba(128, 128, 128, .25); --mdc-icon-size: 20px; }
+.hk-tile.on .hk-ico { background: #ffd60a; }
+.hk-text { display: flex; flex-direction: column; min-width: 0; }
+.hk-name { font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hk-state { font-size: 12px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hk-tile.climate { grid-row: span 2; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 12px; }
+.hk-temp { font-size: 30px; font-weight: 600; letter-spacing: -.02em; }
+.hk-tile.climate.heating .hk-temp { color: #ff9f0a; }
